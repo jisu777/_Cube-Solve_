@@ -1,0 +1,2778 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cube Solve">
+  <title>Cube Solve</title>
+  <link rel="icon" href="data:,">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000;
+      --fg: #f7f7f4;
+      --muted: rgba(255, 255, 255, 0.58);
+      --line: rgba(255, 255, 255, 0.18);
+      --panel: rgba(10, 10, 10, 0.96);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html,
+    body,
+    #root {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+      color: var(--fg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Noto Sans KR", sans-serif;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .stage:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      position: absolute;
+      left: 50%;
+      bottom: max(34px, calc(env(safe-area-inset-bottom) + 24px));
+      transform: translateX(-50%);
+      z-index: 5;
+      display: flex;
+      gap: 12px;
+      width: min(312px, calc(100vw - 44px));
+      pointer-events: auto;
+    }
+
+    .menu-button {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      right: 14px;
+      z-index: 6;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(10, 10, 10, 0.46);
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 24px;
+      line-height: 1;
+      backdrop-filter: blur(14px);
+    }
+
+    .language-select {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      left: 14px;
+      z-index: 6;
+      height: 42px;
+      padding: 0 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(10, 10, 10, 0.46);
+      color: rgba(255, 255, 255, 0.76);
+      font-size: 12px;
+      font-weight: 800;
+      outline: none;
+      backdrop-filter: blur(14px);
+    }
+
+    .menu-button:active {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .action {
+      flex: 1;
+      height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(18, 18, 18, 0.74);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 48px rgba(0, 0, 0, 0.42);
+      letter-spacing: 0;
+      font-size: 14px;
+      font-weight: 600;
+      backdrop-filter: blur(18px);
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .action:active {
+      transform: translateY(1px) scale(0.99);
+      border-color: rgba(255, 255, 255, 0.34);
+      background: rgba(32, 32, 32, 0.8);
+    }
+
+    .settings {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #000;
+    }
+
+    .settings-panel {
+      width: min(520px, 100%);
+      max-height: calc(100dvh - 48px);
+      overflow: auto;
+      padding: 24px 20px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+    }
+
+    .settings h1 {
+      margin: 0 0 16px;
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 650;
+      letter-spacing: 0;
+      text-align: center;
+    }
+
+    .colors {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .color-choice {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.045);
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .color-choice.palette {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .color-choice.selected {
+      border-color: rgba(255, 255, 255, 0.5);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+    }
+
+    .face-net {
+      width: min(246px, 76vw);
+      margin: 0 auto 18px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(3, 54px);
+      gap: 6px;
+    }
+
+    .face-slot {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.045);
+      box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.5);
+      color: rgba(0, 0, 0, 0.76);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+      text-shadow: 0 1px 1px rgba(255, 255, 255, 0.24);
+    }
+
+    .face-slot.active {
+      border-color: rgba(255, 255, 255, 0.76);
+      box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 255, 255, 0.28);
+    }
+
+    .face-slot[data-face="top"] {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .face-slot[data-face="left"] {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .face-slot[data-face="front"] {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .face-slot[data-face="right"] {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    .face-slot[data-face="back"] {
+      grid-column: 4;
+      grid-row: 2;
+    }
+
+    .face-slot[data-face="bottom"] {
+      grid-column: 2;
+      grid-row: 3;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 8px 0 14px;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .delay-input {
+      width: 86px;
+      height: 36px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .delay-input option {
+      background: #050505;
+      color: #fff;
+    }
+
+    .delay-input:focus {
+      border-color: rgba(255, 255, 255, 0.48);
+    }
+
+    .speed-control {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr) 54px;
+      align-items: center;
+      gap: 10px;
+      margin: -4px 0 16px;
+      color: rgba(255, 255, 255, 0.62);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .speed-control input {
+      width: 100%;
+      accent-color: #fff;
+    }
+
+    .speed-value {
+      color: #fff;
+      text-align: right;
+    }
+
+    .formula-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 11;
+      overflow: auto;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      background: #000;
+    }
+
+    .formula-header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0 16px;
+      background: linear-gradient(#000 72%, rgba(0, 0, 0, 0));
+    }
+
+    .formula-header h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .formula-list {
+      display: grid;
+      gap: 12px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .prediction-section {
+      max-width: 680px;
+      margin: 0 auto 16px;
+      padding: 14px 12px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .prediction-section h2 {
+      margin: 0 0 12px;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    .prediction-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 9px;
+      align-items: start;
+    }
+
+    .prediction-item {
+      display: grid;
+      gap: 6px;
+      justify-items: center;
+      min-width: 0;
+      color: rgba(255, 255, 255, 0.58);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .prediction-cube-wrap {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      perspective: 420px;
+    }
+
+    .prediction-cube-wrap.editor {
+      width: min(230px, 70vw);
+      height: 210px;
+      margin: 0 auto;
+      perspective: 760px;
+    }
+
+    .prediction-cube {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      transform-style: preserve-3d;
+      transform: rotateX(-26deg) rotateY(-34deg);
+    }
+
+    .prediction-cube.reveal-spin {
+      animation: predictionReveal var(--reveal-duration, 3.8s) cubic-bezier(0.16, 0.72, 0.18, 1) both;
+    }
+
+    @keyframes predictionReveal {
+      0% { transform: rotateX(-26deg) rotateY(-34deg) scale(1); }
+      12% { transform: rotateX(-26deg) rotateY(56deg) scale(0.98); }
+      24% { transform: rotateX(64deg) rotateY(56deg) scale(0.96); }
+      36% { transform: rotateX(64deg) rotateY(146deg) scale(0.95); }
+      48% { transform: rotateX(154deg) rotateY(146deg) scale(0.95); }
+      60% { transform: rotateX(154deg) rotateY(236deg) scale(0.96); }
+      72% { transform: rotateX(244deg) rotateY(236deg) scale(0.97); }
+      84% { transform: rotateX(244deg) rotateY(326deg) scale(0.98); }
+      100% { transform: rotateX(-26deg) rotateY(-34deg) scale(1); }
+    }
+
+    .prediction-cube.large {
+      width: 142px;
+      height: 142px;
+    }
+
+    .prediction-face {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 2px;
+      padding: 2px;
+      background: #060606;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .prediction-cube.large .prediction-face {
+      gap: 5px;
+      padding: 5px;
+    }
+
+    .prediction-face[data-face="front"] {
+      transform: translateZ(24px);
+    }
+
+    .prediction-face[data-face="left"] {
+      transform: rotateY(-90deg) translateZ(24px);
+    }
+
+    .prediction-face[data-face="top"] {
+      transform: rotateX(90deg) translateZ(24px);
+    }
+
+    .prediction-cube.large .prediction-face[data-face="front"] {
+      transform: translateZ(71px);
+    }
+
+    .prediction-cube.large .prediction-face[data-face="left"] {
+      transform: rotateY(-90deg) translateZ(71px);
+    }
+
+    .prediction-cube.large .prediction-face[data-face="top"] {
+      transform: rotateX(90deg) translateZ(71px);
+    }
+
+    .prediction-sticker {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0;
+      border-radius: 2px;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.34);
+      forced-color-adjust: none;
+      color-scheme: light;
+    }
+
+    .prediction-cube.large .prediction-sticker {
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .prediction-sticker.active {
+      outline: 2px solid rgba(255, 255, 255, 0.9);
+      outline-offset: -2px;
+    }
+
+    .prediction-tools {
+      margin: 2px 0 14px;
+    }
+
+    .prediction-selector {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .prediction-tab {
+      height: 36px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.055);
+      color: rgba(255, 255, 255, 0.76);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .prediction-tab.active {
+      border-color: rgba(255, 255, 255, 0.54);
+      background: rgba(255, 255, 255, 0.13);
+      color: #fff;
+    }
+
+    .formula-card {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .formula-art {
+      position: relative;
+      height: 104px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 4px;
+      padding: 7px;
+      border-radius: 7px;
+      background: #050505;
+      transform: skewY(-8deg);
+    }
+
+    .mini-sticker {
+      border-radius: 4px;
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
+    }
+
+    .arrow-mark {
+      position: absolute;
+      right: -8px;
+      top: 34px;
+      width: 42px;
+      height: 42px;
+      border-top: 3px solid rgba(255, 255, 255, 0.86);
+      border-right: 3px solid rgba(255, 255, 255, 0.86);
+      transform: rotate(45deg);
+    }
+
+    .formula-copy h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    .notation {
+      display: inline-flex;
+      margin-bottom: 7px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .formula-copy p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.62);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .toggle {
+      width: 58px;
+      height: 32px;
+      padding: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .toggle::before {
+      content: "";
+      display: block;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.72);
+      transition: transform 160ms ease, background 160ms ease;
+    }
+
+    .toggle.on {
+      background: rgba(24, 168, 91, 0.86);
+      border-color: rgba(92, 255, 170, 0.78);
+      box-shadow: 0 0 18px rgba(24, 168, 91, 0.34);
+    }
+
+    .toggle.on::before {
+      transform: translateX(26px);
+      background: #fff;
+    }
+
+    .pattern-board {
+      height: 300px;
+      display: grid;
+      place-items: center;
+      margin: -4px 0 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.08), transparent 58%);
+      perspective: 760px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .pattern-cube {
+      position: relative;
+      width: 174px;
+      height: 174px;
+      transform-style: preserve-3d;
+    }
+
+    .paint-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 5px;
+      padding: 5px;
+      background: #070707;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.04);
+    }
+
+    .paint-face[data-face="front"] {
+      transform: translateZ(87px);
+    }
+
+    .paint-face[data-face="back"] {
+      transform: rotateY(180deg) translateZ(87px);
+    }
+
+    .paint-face[data-face="right"] {
+      transform: rotateY(90deg) translateZ(87px);
+    }
+
+    .paint-face[data-face="left"] {
+      transform: rotateY(-90deg) translateZ(87px);
+    }
+
+    .paint-face[data-face="top"] {
+      transform: rotateX(90deg) translateZ(87px);
+    }
+
+    .paint-face[data-face="bottom"] {
+      transform: rotateX(-90deg) translateZ(87px);
+    }
+
+    .sticker-cell {
+      appearance: none;
+      -webkit-appearance: none;
+      forced-color-adjust: none;
+      color-scheme: light;
+      border: 0;
+      border-radius: 5px;
+      opacity: 1;
+      filter: none;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.36);
+    }
+
+    .sticker-cell.active {
+      outline: 2px solid rgba(255, 255, 255, 0.92);
+      outline-offset: -2px;
+    }
+
+    .settings-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .settings-actions .action {
+      height: 46px;
+      background: rgba(20, 20, 20, 0.92);
+    }
+
+    .hint {
+      min-height: 18px;
+      margin: -8px 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 520px) {
+      .controls {
+        bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+      }
+
+      .action {
+        height: 46px;
+      }
+
+      .settings {
+        padding: 12px;
+      }
+
+      .pattern-board {
+        height: 280px;
+      }
+
+      .formula-card {
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 12px;
+        padding: 12px;
+      }
+
+      .formula-art {
+        height: 96px;
+      }
+
+      .prediction-row {
+        gap: 6px;
+      }
+
+      .prediction-cube-wrap {
+        width: 52px;
+        height: 52px;
+      }
+
+      .prediction-cube {
+        width: 44px;
+        height: 44px;
+      }
+
+      .prediction-face[data-face="front"] {
+        transform: translateZ(22px);
+      }
+
+      .prediction-face[data-face="left"] {
+        transform: rotateY(-90deg) translateZ(22px);
+      }
+
+      .prediction-face[data-face="top"] {
+        transform: rotateX(90deg) translateZ(22px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.3.1",
+        "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+        "three": "https://esm.sh/three@0.164.1"
+      }
+    }
+  </script>
+  <script type="module">
+    import React, { useEffect, useRef, useState } from "react";
+    import { createRoot } from "react-dom/client";
+    import * as THREE from "three";
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    const FORCE_KEY = "magic-cube-force-color";
+    const PATTERN_KEY = "magic-cube-force-pattern";
+    const DELAY_KEY = "magic-cube-force-delay-seconds";
+    const SOLVE_SPEED_KEY = "magic-cube-solve-speed";
+    const PREDICTION_KEY = "magic-cube-prediction-cubes";
+    const LANGUAGE_KEY = "cube-solve-language";
+    const SHAKE_FORCE_KEY = "magic-cube-shake-force";
+    const SHAKE_DELAY_KEY = "magic-cube-shake-delay-seconds";
+    const PATTERN_PRESETS_KEY = "magic-cube-pattern-presets";
+    const PREDICTION_PRESETS_KEY = "magic-cube-prediction-presets";
+    const ACTIVE_PATTERN_PRESET_KEY = "magic-cube-active-pattern-preset";
+    const ACTIVE_PREDICTION_PRESET_KEY = "magic-cube-active-prediction-preset";
+    const EXTRACT_HOLD_KEY = "magic-cube-extract-hold-seconds";
+    const BORDER_MODE_KEY = "magic-cube-border-mode";
+    const PREDICTION_REVEAL_MODE_KEY = "magic-cube-prediction-reveal-mode";
+    const PREDICTION_REVEAL_DELAY_KEY = "magic-cube-prediction-reveal-delay";
+    const PREDICTION_REVEAL_SPEED_KEY = "magic-cube-prediction-reveal-speed";
+    const COLORS = {
+      White: "#ffffff",
+      Yellow: "#ffd928",
+      Red: "#c81926",
+      Orange: "#f47b20",
+      Blue: "#0b63ce",
+      Green: "#18a85b"
+    };
+    const FORCE_OPTIONS = ["None", ...Object.keys(COLORS)];
+    const FACE_SLOTS = [
+      { key: "top", label: "Top", normal: "0,1,0", defaultColor: "White" },
+      { key: "left", label: "Left", normal: "-1,0,0", defaultColor: "Orange" },
+      { key: "front", label: "Front", normal: "0,0,1", defaultColor: "Blue" },
+      { key: "right", label: "Right", normal: "1,0,0", defaultColor: "Red" },
+      { key: "bottom", label: "Bottom", normal: "0,-1,0", defaultColor: "Yellow" },
+      { key: "back", label: "Back", normal: "0,0,-1", defaultColor: "Green" }
+    ];
+
+    const FACE_BY_NORMAL = {
+      "1,0,0": "Red",
+      "-1,0,0": "Orange",
+      "0,1,0": "White",
+      "0,-1,0": "Yellow",
+      "0,0,1": "Blue",
+      "0,0,-1": "Green"
+    };
+
+    const FORMULAS = [
+      { id: "rightHand", name: "Right Hand", notation: "R U R' U'", colors: ["#ffffff", "#ffffff", "#ffd928", "#0b63ce", "#0b63ce", "#ffd928", "#18a85b", "#18a85b", "#ffffff"] },
+      { id: "leftHand", name: "Left Hand", notation: "L' U' L U", colors: ["#ffd928", "#ffffff", "#ffffff", "#ffd928", "#c81926", "#c81926", "#ffffff", "#18a85b", "#18a85b"] },
+      { id: "whiteCross", name: "White Cross", notation: "F R U R' U' F'", colors: ["#ffffff", "#ffd928", "#ffffff", "#0b63ce", "#ffffff", "#18a85b", "#ffffff", "#f47b20", "#ffffff"] },
+      { id: "firstCorners", name: "First Corners", notation: "R U R' U'", colors: ["#ffffff", "#ffffff", "#ffffff", "#f47b20", "#ffffff", "#0b63ce", "#18a85b", "#c81926", "#ffd928"] },
+      { id: "middleEdge", name: "Middle Edge", notation: "U R U' R' U' F' U F", colors: ["#0b63ce", "#ffffff", "#18a85b", "#ffffff", "#ffd928", "#ffffff", "#c81926", "#ffffff", "#f47b20"] },
+      { id: "yellowCross", name: "Yellow Cross", notation: "F R U R' U' F'", colors: ["#ffd928", "#ffffff", "#ffd928", "#ffffff", "#ffd928", "#ffffff", "#ffd928", "#ffffff", "#ffd928"] },
+      { id: "lastCorners", name: "Last Corners", notation: "U R U' L' U R' U' L", colors: ["#ffd928", "#ffd928", "#ffd928", "#18a85b", "#ffd928", "#0b63ce", "#c81926", "#ffd928", "#f47b20"] }
+    ];
+
+    const LANGUAGES = [
+      { code: "ko", label: "한국어" },
+      { code: "en", label: "English" },
+      { code: "ja", label: "日本語" },
+      { code: "zh", label: "中文" }
+    ];
+
+    const TEXT = {
+      ko: {
+        random: "랜덤", solve: "맞추기", force: "포스", colorForce: "색상 포스", patternForce: "패턴 포스",
+        shakeForce: "흔들기 포스", shakeDelay: "흔들기 딜레이", extractHold: "꺼내기 길게 누르기", cubeBorder: "큐브 테두리",
+        doubleTapDelay: "더블탭 딜레이", solveSpeed: "맞추기 속도", slow: "느림", fast: "빠름",
+        predictionReveal: "예언 큐브 연출", revealMode: "변화 방식", revealDelay: "작동 딜레이", revealSpeed: "연출 속도", revealInstant: "바로 바뀜", revealSpin: "맞춰지며 회전",
+        predictionCubes: "예언 큐브", patternForceCube: "패턴 포스 큐브", save: "저장", back: "돌아가기",
+        patternPreset: "패턴 프리셋", predictionPreset: "예언 프리셋",
+        cubeFormulas: "큐브 공식", close: "닫기", practiceCubes: "연습 큐브", cube: "큐브",
+        colors: { None: "없음", White: "흰색", Yellow: "노란색", Red: "빨간색", Orange: "주황색", Blue: "파란색", Green: "초록색" },
+        borders: { none: "얇은 검정", classic: "클래식", black: "검정", white: "흰색" },
+        formulas: {
+          rightHand: ["오른손 공식", "오른쪽 층과 윗면을 번갈아 돌리는 가장 기본 손동작입니다."],
+          leftHand: ["왼손 공식", "왼손으로 코너를 넣을 때 쓰는 기본 공식입니다."],
+          whiteCross: ["흰색 십자가", "흰색 십자가를 만들 때 쓰는 대표적인 방향 전환입니다."],
+          firstCorners: ["1층 코너", "1층 코너를 반복해서 제자리로 넣는 공식입니다."],
+          middleEdge: ["2층 엣지", "2층 엣지를 좌우 방향으로 옮길 때 사용합니다."],
+          yellowCross: ["노란 십자가", "마지막 층의 노란 십자가를 만드는 기본 패턴입니다."],
+          lastCorners: ["마지막 코너", "마지막 층 코너 위치를 정렬할 때 쓰는 공식입니다."]
+        }
+      },
+      en: {
+        random: "Random", solve: "Solve", force: "Force", colorForce: "Color force", patternForce: "Pattern force",
+        shakeForce: "Shake force", shakeDelay: "Shake delay", extractHold: "Extract hold", cubeBorder: "Cube border",
+        doubleTapDelay: "Double tap delay", solveSpeed: "Solve Speed", slow: "Slow", fast: "Fast",
+        predictionReveal: "Prediction reveal", revealMode: "Reveal mode", revealDelay: "Reveal delay", revealSpeed: "Reveal speed", revealInstant: "Instant", revealSpin: "Solving spin",
+        predictionCubes: "Prediction cubes", patternForceCube: "Pattern force cube", save: "Save", back: "Back",
+        patternPreset: "Pattern preset", predictionPreset: "Prediction preset",
+        cubeFormulas: "Cube Formulas", close: "Close", practiceCubes: "Practice Cubes", cube: "Cube",
+        colors: { None: "None", White: "White", Yellow: "Yellow", Red: "Red", Orange: "Orange", Blue: "Blue", Green: "Green" },
+        borders: { none: "Thin black", classic: "Classic", black: "Black", white: "White" },
+        formulas: {
+          rightHand: ["Right Hand", "A basic trigger that alternates the right layer and the top face."],
+          leftHand: ["Left Hand", "A left-hand trigger used to place corners smoothly."],
+          whiteCross: ["White Cross", "A common turn sequence for building the white cross."],
+          firstCorners: ["First Corners", "Repeat this to guide first-layer corners into place."],
+          middleEdge: ["Middle Edge", "Moves a middle-layer edge to the left or right."],
+          yellowCross: ["Yellow Cross", "Creates the yellow cross pattern on the last layer."],
+          lastCorners: ["Last Corners", "Repositions last-layer corners before the final finish."]
+        }
+      },
+      ja: {
+        random: "Random", solve: "Solve", force: "Force", colorForce: "カラーフォース", patternForce: "パターンフォース",
+        shakeForce: "シェイクフォース", shakeDelay: "シェイク遅延", extractHold: "取り出し長押し", cubeBorder: "キューブ枠",
+        doubleTapDelay: "ダブルタップ遅延", solveSpeed: "ソルブ速度", slow: "遅い", fast: "速い",
+        predictionReveal: "予言表示", revealMode: "表示モード", revealDelay: "表示遅延", revealSpeed: "表示速度", revealInstant: "一瞬", revealSpin: "そろえながら回転",
+        predictionCubes: "予言キューブ", patternForceCube: "パターン用キューブ", save: "保存", back: "戻る",
+        patternPreset: "パターン保存枠", predictionPreset: "予言保存枠",
+        cubeFormulas: "キューブ公式", close: "閉じる", practiceCubes: "練習キューブ", cube: "キューブ",
+        colors: { None: "なし", White: "白", Yellow: "黄", Red: "赤", Orange: "オレンジ", Blue: "青", Green: "緑" },
+        borders: { none: "細い黒", classic: "クラシック", black: "黒", white: "白" },
+        formulas: {
+          rightHand: ["右手公式", "右面と上面を交互に回す基本の手順です。"],
+          leftHand: ["左手公式", "左手でコーナーを入れるときの基本手順です。"],
+          whiteCross: ["白クロス", "白い十字を作るための代表的な手順です。"],
+          firstCorners: ["1段目コーナー", "1段目のコーナーを所定位置に入れる手順です。"],
+          middleEdge: ["2段目エッジ", "2段目のエッジを左右へ移動させる手順です。"],
+          yellowCross: ["黄クロス", "最終面に黄色い十字を作る基本パターンです。"],
+          lastCorners: ["最終コーナー", "最終面のコーナー位置をそろえる手順です。"]
+        }
+      },
+      zh: {
+        random: "Random", solve: "Solve", force: "Force", colorForce: "颜色强制", patternForce: "图案强制",
+        shakeForce: "摇动强制", shakeDelay: "摇动延迟", extractHold: "取出长按", cubeBorder: "方块边框",
+        doubleTapDelay: "双击延迟", solveSpeed: "复原速度", slow: "慢", fast: "快",
+        predictionReveal: "预言显示", revealMode: "显示模式", revealDelay: "显示延迟", revealSpeed: "显示速度", revealInstant: "瞬间", revealSpin: "复原旋转",
+        predictionCubes: "预言方块", patternForceCube: "图案方块", save: "保存", back: "返回",
+        patternPreset: "图案预设", predictionPreset: "预言预设",
+        cubeFormulas: "魔方公式", close: "关闭", practiceCubes: "练习方块", cube: "方块",
+        colors: { None: "无", White: "白色", Yellow: "黄色", Red: "红色", Orange: "橙色", Blue: "蓝色", Green: "绿色" },
+        borders: { none: "细黑线", classic: "经典", black: "黑色", white: "白色" },
+        formulas: {
+          rightHand: ["右手公式", "交替转动右层和顶层的基础手法。"],
+          leftHand: ["左手公式", "用于放入角块的左手基础手法。"],
+          whiteCross: ["白色十字", "制作白色十字时常用的转向公式。"],
+          firstCorners: ["第一层角块", "重复使用可将第一层角块放到正确位置。"],
+          middleEdge: ["第二层棱块", "把第二层棱块移动到左侧或右侧。"],
+          yellowCross: ["黄色十字", "在最后一层做出黄色十字的基础图案。"],
+          lastCorners: ["最后角块", "用于调整最后一层角块位置的公式。"]
+        }
+      }
+    };
+
+    function readLanguage() {
+      const saved = localStorage.getItem(LANGUAGE_KEY);
+      return TEXT[saved] ? saved : "ko";
+    }
+
+    const PREDICTION_FACES = [
+      { key: "top", label: "Top", normal: "0,1,0" },
+      { key: "front", label: "Front", normal: "0,0,1" },
+      { key: "left", label: "Left", normal: "-1,0,0" }
+    ];
+
+    function makePredictionCube(number) {
+      const cube = Object.fromEntries(PREDICTION_FACES.map((face) => [face.normal, Array(9).fill("White")]));
+      const patterns = {
+        1: [4],
+        2: [0, 8],
+        3: [0, 4, 8],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8]
+      };
+      patterns[number].forEach((index) => {
+        cube["0,0,1"][index] = "Red";
+      });
+      if (number >= 4) cube["0,1,0"][0] = "Yellow";
+      if (number === 5) cube["-1,0,0"][8] = "Yellow";
+      return cube;
+    }
+
+    const DEFAULT_PREDICTIONS = Array.from({ length: 5 }, (_, index) => makePredictionCube(index + 1));
+
+    function readPredictionCubes() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PREDICTION_KEY) || "");
+        if (!Array.isArray(parsed) || parsed.length !== 5) return DEFAULT_PREDICTIONS;
+        return parsed.map((cube, cubeIndex) => {
+          const fallback = DEFAULT_PREDICTIONS[cubeIndex];
+          return Object.fromEntries(PREDICTION_FACES.map((face) => {
+            const source = Array.isArray(cube?.[face.normal]) ? cube[face.normal] : [];
+            return [face.normal, Array.from({ length: 9 }, (_, index) => {
+              const color = source[index];
+              return Object.keys(COLORS).includes(color) ? color : fallback[face.normal][index];
+            })];
+          }));
+        });
+      } catch {
+        return DEFAULT_PREDICTIONS;
+      }
+    }
+
+    function savePredictionCubes(cubes) {
+      localStorage.setItem(PREDICTION_KEY, JSON.stringify(cubes));
+    }
+
+    function randomPredictionCubes() {
+      const names = Object.keys(COLORS);
+      return Array.from({ length: 5 }, () =>
+        Object.fromEntries(PREDICTION_FACES.map((face) => [
+          face.normal,
+          Array.from({ length: 9 }, () => names[Math.floor(Math.random() * names.length)])
+        ]))
+      );
+    }
+
+    const DEFAULT_PATTERN = Object.fromEntries(
+      FACE_SLOTS.map((face) => [face.normal, Array(9).fill("White")])
+    );
+
+    function readForceColor() {
+      const saved = localStorage.getItem(FORCE_KEY);
+      if (FORCE_OPTIONS.includes(saved)) return saved;
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed?.faces?.["0,0,-1"] && Object.keys(COLORS).includes(parsed.faces["0,0,-1"])) return parsed.faces["0,0,-1"];
+      } catch {
+        return "None";
+      }
+      return "None";
+    }
+
+    function readPatternForce() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PATTERN_KEY) || "");
+        const stickers = { ...DEFAULT_PATTERN };
+        FACE_SLOTS.forEach((face) => {
+          const savedFace = Array.isArray(parsed?.stickers?.[face.normal]) ? parsed.stickers[face.normal] : [];
+          stickers[face.normal] = Array.from({ length: 9 }, (_, index) => {
+            const color = savedFace[index];
+            return Object.keys(COLORS).includes(color) ? color : DEFAULT_PATTERN[face.normal][index];
+          });
+        });
+        return { enabled: Boolean(parsed?.enabled), stickers };
+      } catch {
+        return { enabled: false, stickers: { ...DEFAULT_PATTERN } };
+      }
+    }
+
+    function savePatternForce(pattern) {
+      localStorage.setItem(PATTERN_KEY, JSON.stringify(pattern));
+    }
+
+    function readForceDelay() {
+      const saved = Number(localStorage.getItem(DELAY_KEY));
+      return Number.isFinite(saved) ? clamp(saved, 0, 30) : 2;
+    }
+
+    function readSolveSpeed() {
+      const saved = Number(localStorage.getItem(SOLVE_SPEED_KEY));
+      return [0.5, 1, 2, 3, 5].includes(saved) ? saved : 1;
+    }
+
+    function readShakeForce() {
+      return localStorage.getItem(SHAKE_FORCE_KEY) === "true";
+    }
+
+    function cloneData(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function readShakeDelay() {
+      const saved = Number(localStorage.getItem(SHAKE_DELAY_KEY));
+      return Number.isFinite(saved) ? clamp(saved, 0, 30) : 0;
+    }
+
+    function readExtractHold() {
+      const saved = Number(localStorage.getItem(EXTRACT_HOLD_KEY));
+      return Number.isFinite(saved) ? clamp(saved, 0.2, 3) : 0.8;
+    }
+
+    function readBorderMode() {
+      const saved = localStorage.getItem(BORDER_MODE_KEY);
+      return ["none", "classic", "white", "black"].includes(saved) ? saved : "classic";
+    }
+
+    function readPredictionRevealMode() {
+      const saved = localStorage.getItem(PREDICTION_REVEAL_MODE_KEY);
+      return ["instant", "spin"].includes(saved) ? saved : "spin";
+    }
+
+    function readPredictionRevealDelay() {
+      const saved = Number(localStorage.getItem(PREDICTION_REVEAL_DELAY_KEY));
+      return Number.isFinite(saved) ? clamp(saved, 0, 30) : 0;
+    }
+
+    function readPredictionRevealSpeed() {
+      const saved = Number(localStorage.getItem(PREDICTION_REVEAL_SPEED_KEY));
+      return [0.5, 0.75, 1, 1.5, 2].includes(saved) ? saved : 1;
+    }
+
+    function readPresetIndex(key) {
+      const saved = Number(localStorage.getItem(key));
+      return Number.isInteger(saved) ? clamp(saved, 0, 4) : 0;
+    }
+
+    function readPatternPresets() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PATTERN_PRESETS_KEY) || "");
+        if (Array.isArray(parsed) && parsed.length === 5) {
+          return parsed.map((preset) => {
+            localStorage.setItem("__tmp_pattern_read", JSON.stringify(preset));
+            const original = localStorage.getItem(PATTERN_KEY);
+            localStorage.setItem(PATTERN_KEY, JSON.stringify(preset));
+            const normalized = readPatternForce();
+            if (original === null) localStorage.removeItem(PATTERN_KEY);
+            else localStorage.setItem(PATTERN_KEY, original);
+            localStorage.removeItem("__tmp_pattern_read");
+            return normalized;
+          });
+        }
+      } catch {}
+      const current = readPatternForce();
+      return Array.from({ length: 5 }, (_, index) => index === 0 ? cloneData(current) : { enabled: false, stickers: cloneData(DEFAULT_PATTERN) });
+    }
+
+    function readPredictionPresets() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PREDICTION_PRESETS_KEY) || "");
+        if (Array.isArray(parsed) && parsed.length === 5) {
+          return parsed.map((preset) => {
+            const original = localStorage.getItem(PREDICTION_KEY);
+            localStorage.setItem(PREDICTION_KEY, JSON.stringify(preset));
+            const normalized = readPredictionCubes();
+            if (original === null) localStorage.removeItem(PREDICTION_KEY);
+            else localStorage.setItem(PREDICTION_KEY, original);
+            return normalized;
+          });
+        }
+      } catch {}
+      const current = readPredictionCubes();
+      return Array.from({ length: 5 }, (_, index) => index === 0 ? cloneData(current) : cloneData(DEFAULT_PREDICTIONS));
+    }
+
+    const AXES = {
+      x: new THREE.Vector3(1, 0, 0),
+      y: new THREE.Vector3(0, 1, 0),
+      z: new THREE.Vector3(0, 0, 1)
+    };
+
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const keyOf = (v) => `${Math.round(v.x)},${Math.round(v.y)},${Math.round(v.z)}`;
+    const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function rotateVector(v, axis, dir) {
+      const next = v.clone().applyAxisAngle(AXES[axis], dir * Math.PI / 2);
+      next.set(Math.round(next.x), Math.round(next.y), Math.round(next.z));
+      return next;
+    }
+
+    function createCubies() {
+      const cubies = [];
+      let id = 0;
+      for (let x = -1; x <= 1; x += 1) {
+        for (let y = -1; y <= 1; y += 1) {
+          for (let z = -1; z <= 1; z += 1) {
+            if (x === 0 && y === 0 && z === 0) continue;
+            const stickers = {};
+            const normals = [
+              new THREE.Vector3(1, 0, 0),
+              new THREE.Vector3(-1, 0, 0),
+              new THREE.Vector3(0, 1, 0),
+              new THREE.Vector3(0, -1, 0),
+              new THREE.Vector3(0, 0, 1),
+              new THREE.Vector3(0, 0, -1)
+            ];
+            normals.forEach((normal) => {
+              if (
+                (normal.x && normal.x === x) ||
+                (normal.y && normal.y === y) ||
+                (normal.z && normal.z === z)
+              ) {
+                stickers[keyOf(normal)] = FACE_BY_NORMAL[keyOf(normal)];
+              }
+            });
+            cubies.push({ id: id++, position: new THREE.Vector3(x, y, z), stickers });
+          }
+        }
+      }
+      return cubies;
+    }
+
+    function MagicCube({ forceColor, patternForce, forceDelay, solveSpeed, shakeForce, shakeDelay, extractHold, borderMode, onBackgroundTap }) {
+      const hostRef = useRef(null);
+      const apiRef = useRef({});
+
+      useEffect(() => {
+        const host = hostRef.current;
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        const root = new THREE.Group();
+        const cubeGroup = new THREE.Group();
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const clock = new THREE.Clock();
+
+        let cubies = createCubies();
+        let meshes = new Map();
+        let history = [];
+        let isMoving = false;
+        let sequenceBusy = false;
+        let visualDirty = false;
+        let cubeGone = false;
+        let extractHoldTimer = 0;
+        let viewX = -0.42;
+        let viewY = 0.68;
+        let zoom = 17.4;
+        let spinY = 0;
+        let hasUserTouched = false;
+        let active = null;
+        let lastTapTime = 0;
+        let tapCount = 0;
+        let doubleTapArmTimer = 0;
+        let delayedForceTimer = 0;
+        let delayedShakeForceTimer = 0;
+        let lastShakeForceTime = 0;
+        let raf = 0;
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x000000, 1);
+        host.appendChild(renderer.domElement);
+
+        scene.add(root);
+        root.add(cubeGroup);
+        camera.position.set(0, 0, zoom);
+
+        const ambient = new THREE.AmbientLight(0xffffff, 1.6);
+        const key = new THREE.DirectionalLight(0xffffff, 2.8);
+        const rim = new THREE.DirectionalLight(0x9bbcff, 1.8);
+        key.position.set(3, 5, 7);
+        rim.position.set(-4, -2, -5);
+        scene.add(ambient, key, rim);
+
+        function cubeStyle() {
+          const mode = apiRef.current.borderMode || "classic";
+          if (mode === "none") return { stickerSize: 0.965, blockSize: 1.006, blockColor: 0x000000, gap: 0.998 };
+          if (mode === "white") return { stickerSize: 0.925, blockSize: 1.006, blockColor: 0xffffff, gap: 0.998 };
+          if (mode === "black") return { stickerSize: 0.9, blockSize: 1.006, blockColor: 0x000000, gap: 0.998 };
+          return { stickerSize: 0.88, blockSize: 1.006, blockColor: 0x080808, gap: 0.998 };
+        }
+
+        function makeSticker(color, normal) {
+          const { stickerSize, blockSize } = cubeStyle();
+          const geometry = new THREE.PlaneGeometry(stickerSize, stickerSize);
+          const material = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(color),
+            roughness: 0.48,
+            metalness: 0.04,
+            side: THREE.DoubleSide
+          });
+          const sticker = new THREE.Mesh(geometry, material);
+          sticker.position.copy(normal).multiplyScalar(blockSize / 2 + 0.003);
+          sticker.lookAt(normal.clone().multiplyScalar(1.4));
+          return sticker;
+        }
+
+        function faceMaterials(cubie) {
+          const mode = apiRef.current.borderMode || "classic";
+          const style = cubeStyle();
+          const fallback = new THREE.Color(style.blockColor);
+          const normals = [
+            "1,0,0",
+            "-1,0,0",
+            "0,1,0",
+            "0,-1,0",
+            "0,0,1",
+            "0,0,-1"
+          ];
+          return normals.map((normalKey) => {
+            const colorName = cubie.stickers[normalKey];
+          const color = colorName ? new THREE.Color(COLORS[colorName]) : fallback;
+            return new THREE.MeshStandardMaterial({
+              color,
+              roughness: 0.52,
+              metalness: 0.04
+            });
+          });
+        }
+
+        function buildCubie(cubie) {
+          const group = new THREE.Group();
+          const { blockSize, blockColor, gap } = cubeStyle();
+          const block = new THREE.Mesh(
+            new THREE.BoxGeometry(blockSize, blockSize, blockSize),
+            false
+              ? faceMaterials(cubie)
+              : new THREE.MeshStandardMaterial({
+                color: blockColor,
+                roughness: 0.66,
+                metalness: 0.08
+              })
+          );
+          group.add(block);
+          if (true) {
+            Object.entries(cubie.stickers).forEach(([normalKey, name]) => {
+              const normal = new THREE.Vector3(...normalKey.split(",").map(Number));
+              group.add(makeSticker(COLORS[name], normal));
+            });
+          }
+          group.position.copy(cubie.position).multiplyScalar(gap);
+          group.userData.cubieId = cubie.id;
+          return group;
+        }
+
+        function rebuildCube() {
+          cubeGroup.clear();
+          meshes = new Map();
+          cubies.forEach((cubie) => {
+            const mesh = buildCubie(cubie);
+            meshes.set(cubie.id, mesh);
+            cubeGroup.add(mesh);
+          });
+        }
+
+        function resize() {
+          const rect = host.getBoundingClientRect();
+          renderer.setSize(rect.width, rect.height, false);
+          camera.aspect = rect.width / rect.height;
+          camera.updateProjectionMatrix();
+        }
+
+        function render() {
+          root.rotation.x = viewX;
+          root.rotation.y = viewY + spinY;
+          camera.position.z = zoom;
+          renderer.render(scene, camera);
+        }
+
+        function setCubeOpacity(value) {
+          cubeGroup.traverse((object) => {
+            if (!object.material) return;
+            object.material.transparent = value < 1;
+            object.material.opacity = value;
+            object.material.needsUpdate = true;
+          });
+        }
+
+        function restoreCube() {
+          clearTimeout(extractHoldTimer);
+          cubeGone = false;
+          cubeGroup.visible = true;
+          root.position.set(0, 0, 0);
+          root.scale.setScalar(1);
+          setCubeOpacity(1);
+        }
+
+        async function settleCubeBack() {
+          const start = {
+            x: root.position.x,
+            y: root.position.y,
+            scale: root.scale.x
+          };
+          const startTime = performance.now();
+          await new Promise((resolve) => {
+            function step(now) {
+              const t = clamp((now - startTime) / 220, 0, 1);
+              const eased = 1 - Math.pow(1 - t, 3);
+              root.position.x = start.x * (1 - eased);
+              root.position.y = start.y * (1 - eased);
+              root.scale.setScalar(start.scale + (1 - start.scale) * eased);
+              setCubeOpacity(0.82 + 0.18 * eased);
+              render();
+              if (t < 1) requestAnimationFrame(step);
+              else resolve();
+            }
+            requestAnimationFrame(step);
+          });
+          root.position.set(0, 0, 0);
+          root.scale.setScalar(1);
+          setCubeOpacity(1);
+        }
+
+        function updateExtraction(dx, dy, event) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          const minSide = Math.min(rect.width, rect.height);
+          const horizontalPull = Math.abs(dx) >= Math.abs(dy);
+          const edgeBand = clamp(minSide * 0.28, 72, 132);
+          const startFadePull = horizontalPull ? clamp(rect.width * 0.16, 46, 78) : clamp(minSide * 0.22, 78, 140);
+          const vanishPull = horizontalPull ? clamp(rect.width * 0.46, 142, 220) : clamp(minSide * 0.68, 230, 380);
+          const edgeDistance = Math.min(
+            event.clientX - rect.left,
+            rect.right - event.clientX,
+            event.clientY - rect.top,
+            rect.bottom - event.clientY
+          );
+          const horizontalEdgeDistance = Math.min(event.clientX - rect.left, rect.right - event.clientX);
+          const pull = Math.hypot(dx, dy);
+          const edgePull = horizontalPull
+            ? clamp((edgeBand - horizontalEdgeDistance) / edgeBand, 0, 1)
+            : clamp((edgeBand - edgeDistance) / edgeBand, 0, 1);
+          const farPull = clamp((pull - startFadePull) / Math.max(1, vanishPull - startFadePull), 0, 1);
+          const t = clamp(Math.max(edgePull, farPull), 0, 1);
+
+          root.position.x = dx / clamp(rect.width / 4.9, 72, 108);
+          root.position.y = -dy / clamp(rect.height / 7.2, 86, 128);
+          root.scale.setScalar(1 - t * 0.42);
+          setCubeOpacity(1 - t * 0.9);
+
+          if (
+            (horizontalPull && (horizontalEdgeDistance < rect.width * 0.04 || Math.abs(dx) > vanishPull)) ||
+            (!horizontalPull && (edgeDistance < -minSide * 0.08 || pull > vanishPull))
+          ) {
+            cubeGone = true;
+            cubeGroup.visible = false;
+            setCubeOpacity(0);
+            active = null;
+          }
+        }
+
+        function animate() {
+          const dt = clock.getDelta();
+          if (!hasUserTouched && !active?.dragging && !isMoving) spinY += dt * 0.07;
+          render();
+          raf = requestAnimationFrame(animate);
+        }
+
+        function faceWhiteForward() {
+          if (hasUserTouched) return;
+          hasUserTouched = true;
+          spinY = 0;
+          viewX = Math.PI / 2;
+          viewY = 0;
+        }
+
+        function commitMove(move) {
+          const layer = cubies.filter((cubie) => Math.round(cubie.position[move.axis]) === move.layer);
+          layer.forEach((cubie) => {
+            cubie.position = rotateVector(cubie.position, move.axis, move.dir);
+            const next = {};
+            Object.entries(cubie.stickers).forEach(([normalKey, colorName]) => {
+              const normal = new THREE.Vector3(...normalKey.split(",").map(Number));
+              next[keyOf(rotateVector(normal, move.axis, move.dir))] = colorName;
+            });
+            cubie.stickers = next;
+          });
+        }
+
+        async function runMove(move, options = {}) {
+          if (isMoving) return false;
+          isMoving = true;
+          const duration = options.duration ?? 230;
+          const layerMeshes = [];
+          const temp = new THREE.Group();
+          cubeGroup.add(temp);
+          cubies.forEach((cubie) => {
+            if (Math.round(cubie.position[move.axis]) === move.layer) {
+              const mesh = meshes.get(cubie.id);
+              layerMeshes.push(mesh);
+              temp.attach(mesh);
+            }
+          });
+
+          const start = performance.now();
+          const angle = move.dir * Math.PI / 2;
+          await new Promise((resolve) => {
+            function step(now) {
+              const t = clamp((now - start) / duration, 0, 1);
+              const eased = 1 - Math.pow(1 - t, 3);
+              temp.rotation[move.axis] = angle * eased;
+              render();
+              if (t < 1) requestAnimationFrame(step);
+              else resolve();
+            }
+            requestAnimationFrame(step);
+          });
+
+          layerMeshes.forEach((mesh) => cubeGroup.attach(mesh));
+          cubeGroup.remove(temp);
+          commitMove(move);
+          rebuildCube();
+          if (options.record !== false) history.push(move);
+          isMoving = false;
+          return true;
+        }
+
+        function pointerToNdc(event) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function intersectCube(event) {
+          pointerToNdc(event);
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects([...meshes.values()], true);
+          return hits.find((hit) => hit.object.type === "Mesh") || hits[0];
+        }
+
+        function moveFromDrag(hit, dx, dy) {
+          const object = hit.object.parent?.userData.cubieId !== undefined ? hit.object.parent : hit.object;
+          const cubie = cubies.find((item) => item.id === object.userData.cubieId);
+          if (!cubie) return null;
+          const face = hit.face?.normal?.clone() || new THREE.Vector3(0, 0, 1);
+          face.transformDirection(object.matrixWorld);
+          root.worldToLocal(face.add(root.getWorldPosition(new THREE.Vector3()))).normalize();
+          const dominant = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+
+          if (Math.abs(face.z) > 0.55) {
+            return dominant === "x"
+              ? { axis: "y", layer: Math.round(cubie.position.y), dir: dx > 0 ? 1 : -1 }
+              : { axis: "x", layer: Math.round(cubie.position.x), dir: dy > 0 ? 1 : -1 };
+          }
+          if (Math.abs(face.x) > Math.abs(face.y)) {
+            return dominant === "x"
+              ? { axis: "y", layer: Math.round(cubie.position.y), dir: face.x > 0 ? (dx > 0 ? -1 : 1) : (dx > 0 ? 1 : -1) }
+              : { axis: "z", layer: Math.round(cubie.position.z), dir: dy > 0 ? -1 : 1 };
+          }
+          return dominant === "x"
+            ? { axis: "z", layer: Math.round(cubie.position.z), dir: dx > 0 ? 1 : -1 }
+            : { axis: "x", layer: Math.round(cubie.position.x), dir: face.y > 0 ? (dy > 0 ? 1 : -1) : (dy > 0 ? -1 : 1) };
+        }
+
+        function colorCounts() {
+          const counts = Object.fromEntries(Object.keys(COLORS).map((name) => [name, 0]));
+          cubies.forEach((cubie) => {
+            Object.values(cubie.stickers).forEach((name) => {
+              counts[name] += 1;
+            });
+          });
+          return counts;
+        }
+
+        function shuffled(items) {
+          return [...items].sort(() => Math.random() - 0.5);
+        }
+
+        function layerPriority(cubie, move) {
+          if (!move) return 0;
+          return Math.round(cubie.position[move.axis]) === move.layer ? -1 : 0;
+        }
+
+        function rebalanceForcedColor(colorName, maxChanges = Infinity, move = null) {
+          const counts = colorCounts();
+          let changes = 0;
+
+          const deficits = Object.keys(COLORS).filter((name) => name !== colorName && counts[name] < 9);
+          const candidates = [];
+          cubies.forEach((cubie) => {
+            Object.keys(cubie.stickers).forEach((normalKey) => {
+              const isForcedBackSticker = Math.round(cubie.position.z) === -1 && normalKey === "0,0,-1";
+              if (!isForcedBackSticker && cubie.stickers[normalKey] === colorName) {
+                candidates.push({ cubie, normalKey });
+              }
+            });
+          });
+
+          shuffled(candidates)
+            .sort((a, b) => layerPriority(a.cubie, move) - layerPriority(b.cubie, move))
+            .some(({ cubie, normalKey }) => {
+              if (counts[colorName] <= 9 || changes >= maxChanges) return true;
+
+              const replacement = deficits.find((name) => counts[name] < 9);
+              if (!replacement) return true;
+              cubie.stickers[normalKey] = replacement;
+              counts[colorName] -= 1;
+              counts[replacement] += 1;
+              changes += 1;
+              return false;
+            });
+
+          return changes;
+        }
+
+        function forceBackFace(colorName, options = {}) {
+          if (!colorName || colorName === "None") return;
+          const maxBackChanges = options.maxBackChanges ?? Infinity;
+          let backChanges = 0;
+          const backStickers = [];
+          cubies.forEach((cubie) => {
+            if (Math.round(cubie.position.z) === -1 && cubie.stickers["0,0,-1"] !== colorName) {
+              backStickers.push(cubie);
+            }
+          });
+
+          shuffled(backStickers)
+            .sort((a, b) => layerPriority(a, options.move) - layerPriority(b, options.move))
+            .some((cubie) => {
+              if (backChanges >= maxBackChanges) return true;
+              cubie.stickers["0,0,-1"] = colorName;
+              backChanges += 1;
+              return false;
+            });
+
+          const balanceChanges = rebalanceForcedColor(colorName, maxBackChanges, options.move);
+          if (backChanges || balanceChanges) visualDirty = true;
+          if (options.rebuild !== false && (backChanges || balanceChanges)) rebuildCube();
+        }
+
+        function forceAllFaces(colorName) {
+          if (!colorName || colorName === "None") return;
+          cubies.forEach((cubie) => {
+            Object.keys(cubie.stickers).forEach((normalKey) => {
+              cubie.stickers[normalKey] = colorName;
+            });
+          });
+          visualDirty = true;
+          rebuildCube();
+        }
+
+        function onDeviceMotion(event) {
+          if (!apiRef.current.shakeForce || isMoving || sequenceBusy) return;
+          const acc = event.accelerationIncludingGravity || event.acceleration;
+          if (!acc) return;
+          const strength = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+          const now = performance.now();
+          if (strength > 24 && now - lastShakeForceTime > 1200) {
+            lastShakeForceTime = now;
+            clearTimeout(delayedShakeForceTimer);
+            const seconds = clamp(Number(apiRef.current.shakeDelay ?? 0), 0, 30);
+            delayedShakeForceTimer = window.setTimeout(() => {
+              restoreCube();
+              forceAllFaces(apiRef.current.forceColor);
+            }, seconds * 1000);
+          }
+        }
+
+        function faceAxis(normalKey) {
+          const values = normalKey.split(",").map(Number);
+          const axis = values[0] ? "x" : values[1] ? "y" : "z";
+          const value = values[0] || values[1] || values[2];
+          return { axis, value };
+        }
+
+        function faceStickerIndex(normalKey, position) {
+          const x = Math.round(position.x);
+          const y = Math.round(position.y);
+          const z = Math.round(position.z);
+          if (normalKey === "0,0,1") return (1 - y) * 3 + (x + 1);
+          if (normalKey === "0,0,-1") return (1 - y) * 3 + (1 - x);
+          if (normalKey === "0,1,0") return (z + 1) * 3 + (x + 1);
+          if (normalKey === "0,-1,0") return (1 - z) * 3 + (x + 1);
+          if (normalKey === "1,0,0") return (1 - y) * 3 + (1 - z);
+          if (normalKey === "-1,0,0") return (1 - y) * 3 + (z + 1);
+          return 0;
+        }
+
+        function forcePatternStickers(pattern, options = {}) {
+          if (!pattern?.enabled) return 0;
+          const maxChanges = options.maxChanges ?? Infinity;
+          const candidates = [];
+          FACE_SLOTS.forEach((face) => {
+            const { axis, value } = faceAxis(face.normal);
+            cubies.forEach((cubie) => {
+              if (Math.round(cubie.position[axis]) !== value) return;
+              const index = faceStickerIndex(face.normal, cubie.position);
+              const targetColor = pattern.stickers?.[face.normal]?.[index];
+              if (targetColor && cubie.stickers[face.normal] !== targetColor) {
+                candidates.push({ cubie, normalKey: face.normal, targetColor });
+              }
+            });
+          });
+
+          let changes = 0;
+          shuffled(candidates)
+            .sort((a, b) => layerPriority(a.cubie, options.move) - layerPriority(b.cubie, options.move))
+            .some(({ cubie, normalKey, targetColor }) => {
+              if (changes >= maxChanges) return true;
+              cubie.stickers[normalKey] = targetColor;
+              changes += 1;
+              return false;
+            });
+          if (options.rebuild !== false && changes) rebuildCube();
+          if (changes) visualDirty = true;
+          return changes;
+        }
+
+        function patternMismatchCount(pattern) {
+          if (!pattern?.enabled) return 0;
+          let count = 0;
+          FACE_SLOTS.forEach((face) => {
+            const { axis, value } = faceAxis(face.normal);
+            cubies.forEach((cubie) => {
+              if (Math.round(cubie.position[axis]) !== value) return;
+              const index = faceStickerIndex(face.normal, cubie.position);
+              const targetColor = pattern.stickers?.[face.normal]?.[index];
+              if (targetColor && cubie.stickers[face.normal] !== targetColor) count += 1;
+            });
+          });
+          return count;
+        }
+
+        async function performSecretForce() {
+          if (sequenceBusy) return;
+          sequenceBusy = true;
+          try {
+            const pattern = apiRef.current.patternForce;
+            const moves = [
+              { axis: "y", layer: 0, dir: 1 },
+              { axis: "y", layer: 0, dir: -1 },
+              { axis: "x", layer: 0, dir: 1 },
+              { axis: "x", layer: 0, dir: -1 },
+              { axis: "z", layer: 0, dir: 1 },
+              { axis: "z", layer: 0, dir: -1 }
+            ];
+
+            if (pattern?.enabled) {
+              for (let i = 0; i < moves.length && patternMismatchCount(pattern); i += 1) {
+                const move = moves[i];
+                await runMove(move, { duration: 115 });
+                forcePatternStickers(pattern, { maxChanges: 14, move });
+              }
+              forcePatternStickers(pattern, { maxChanges: Infinity });
+            } else {
+              for (let i = 0; i < 2; i += 1) {
+                await runMove(moves[i], { duration: 115 });
+              }
+              forceBackFace(apiRef.current.forceColor);
+            }
+          } finally {
+            sequenceBusy = false;
+          }
+        }
+
+        function scheduleSecretForce() {
+          clearTimeout(delayedForceTimer);
+          const seconds = clamp(Number(apiRef.current.forceDelay ?? 0), 0, 30);
+          delayedForceTimer = window.setTimeout(() => {
+            performSecretForce();
+          }, seconds * 1000);
+        }
+
+        function forcePresetFaces(preset, options = {}) {
+          if (!preset || preset.mode !== "faces") return 0;
+          const maxChanges = options.maxChanges ?? Infinity;
+          const candidates = [];
+          FACE_SLOTS.forEach((face) => {
+            const targetColor = preset.faces[face.normal];
+            if (!targetColor || targetColor === "None") return;
+            const { axis, value } = faceAxis(face.normal);
+            cubies.forEach((cubie) => {
+              if (Math.round(cubie.position[axis]) === value && cubie.stickers[face.normal] !== targetColor) {
+                candidates.push({ cubie, normalKey: face.normal, targetColor });
+              }
+            });
+          });
+
+          let changes = 0;
+          shuffled(candidates)
+            .sort((a, b) => layerPriority(a.cubie, options.move) - layerPriority(b.cubie, options.move))
+            .some(({ cubie, normalKey, targetColor }) => {
+              if (changes >= maxChanges) return true;
+              cubie.stickers[normalKey] = targetColor;
+              changes += 1;
+              return false;
+            });
+
+          if (options.rebuild !== false && changes) rebuildCube();
+          return changes;
+        }
+
+        function presetMismatchCount(preset) {
+          if (!preset || preset.mode !== "faces") return 0;
+          let count = 0;
+          FACE_SLOTS.forEach((face) => {
+            const targetColor = preset.faces[face.normal];
+            const { axis, value } = faceAxis(face.normal);
+            cubies.forEach((cubie) => {
+              if (Math.round(cubie.position[axis]) === value && cubie.stickers[face.normal] !== targetColor) {
+                count += 1;
+              }
+            });
+          });
+          return count;
+        }
+
+        function blendTowardSolved(maxChanges = Infinity) {
+          const solvedById = new Map(createCubies().map((cubie) => [cubie.id, cubie]));
+          let changes = 0;
+          shuffled(cubies).some((cubie) => {
+            const solved = solvedById.get(cubie.id);
+            if (!solved) return false;
+            const keys = shuffled(Object.keys(cubie.stickers));
+            return keys.some((normalKey) => {
+              if (changes >= maxChanges) return true;
+              const solvedColor = solved.stickers[normalKey];
+              if (!solvedColor || cubie.stickers[normalKey] === solvedColor) return false;
+              cubie.stickers[normalKey] = solvedColor;
+              changes += 1;
+              return false;
+            });
+          });
+          if (changes) rebuildCube();
+          return changes;
+        }
+
+        async function randomize() {
+          if (isMoving || sequenceBusy) return;
+          restoreCube();
+          sequenceBusy = true;
+          try {
+          const axes = ["x", "y", "z"];
+          const pattern = apiRef.current.patternForce;
+          const shouldPatternForce = Boolean(pattern?.enabled);
+          const forcedColor = apiRef.current.forceColor;
+          const shouldColorForce = !shouldPatternForce && forcedColor && forcedColor !== "None";
+          const shouldForce = shouldPatternForce || shouldColorForce;
+          const moves = Array.from({ length: shouldForce ? 28 : 17 }, () => ({
+            axis: axes[Math.floor(Math.random() * axes.length)],
+            layer: [-1, 0, 1][Math.floor(Math.random() * 3)],
+            dir: Math.random() > 0.5 ? 1 : -1
+          }));
+          for (let index = 0; index < moves.length; index += 1) {
+            const move = moves[index];
+            await runMove(move, { duration: 120 });
+            if (shouldForce && index >= 3) {
+              if (shouldPatternForce) {
+                forcePatternStickers(pattern, {
+                  maxChanges: index > moves.length - 6 ? 12 : 4,
+                  move
+                });
+              } else {
+                forceBackFace(forcedColor, {
+                  maxBackChanges: index > moves.length - 4 ? 3 : 1,
+                  move
+                });
+              }
+              await delay(18);
+            }
+          }
+          if (shouldPatternForce) {
+            const coverMoves = [
+              { axis: "x", layer: 0, dir: 1 },
+              { axis: "x", layer: 0, dir: -1 },
+              { axis: "y", layer: 0, dir: 1 },
+              { axis: "y", layer: 0, dir: -1 },
+              { axis: "z", layer: 0, dir: 1 },
+              { axis: "z", layer: 0, dir: -1 }
+            ];
+            for (let i = 0; i < 10 && patternMismatchCount(pattern); i += 1) {
+              const move = coverMoves[i % coverMoves.length];
+              await runMove(move, { duration: 95 });
+              forcePatternStickers(pattern, { maxChanges: 16, move });
+            }
+          }
+          } finally {
+            sequenceBusy = false;
+          }
+        }
+
+        async function solve() {
+          if (isMoving || sequenceBusy) return;
+          restoreCube();
+          sequenceBusy = true;
+          try {
+          const shouldVisualCorrect = visualDirty || apiRef.current.patternForce?.enabled || (apiRef.current.forceColor && apiRef.current.forceColor !== "None");
+          const reverse = history.splice(0).reverse().map((move) => ({ ...move, dir: -move.dir }));
+          const moves = reverse;
+          for (let index = 0; index < moves.length; index += 1) {
+            const move = moves[index];
+            await runMove(move, { duration: 150 / (apiRef.current.solveSpeed || 1), record: false });
+            if (shouldVisualCorrect) {
+              const remaining = moves.length - index - 1;
+              blendTowardSolved(remaining < 4 ? 5 : 2);
+              await delay(16);
+            }
+          }
+
+          if (shouldVisualCorrect) {
+            const flourish = [
+              { axis: "y", layer: 0, dir: 1 },
+              { axis: "y", layer: 0, dir: -1 },
+              { axis: "x", layer: 0, dir: 1 },
+              { axis: "x", layer: 0, dir: -1 }
+            ];
+            for (const move of flourish) {
+              await runMove(move, { duration: 120 / (apiRef.current.solveSpeed || 1), record: false });
+              blendTowardSolved(8);
+            }
+            for (let i = 0; i < 6; i += 1) {
+              const move = flourish[i % flourish.length];
+              await runMove(move, { duration: 96 / (apiRef.current.solveSpeed || 1), record: false });
+              const changed = blendTowardSolved(6);
+              if (!changed) break;
+            }
+          }
+          visualDirty = false;
+          } finally {
+            sequenceBusy = false;
+          }
+        }
+
+        function secretTap(event) {
+          if (cubeGone) {
+            restoreCube();
+            return;
+          }
+          const now = performance.now();
+          tapCount = now - lastTapTime < 430 ? tapCount + 1 : 1;
+          lastTapTime = now;
+          if (tapCount === 2) {
+            clearTimeout(doubleTapArmTimer);
+            doubleTapArmTimer = window.setTimeout(() => {
+              if (tapCount === 2) {
+                tapCount = 0;
+                scheduleSecretForce();
+                onBackgroundTap?.("force");
+              }
+            }, 460);
+          }
+          if (tapCount >= 3) {
+            clearTimeout(doubleTapArmTimer);
+            clearTimeout(delayedForceTimer);
+            tapCount = 0;
+            onBackgroundTap?.("settings");
+          }
+        }
+
+        function onPointerDown(event) {
+          if (event.target !== renderer.domElement) return;
+          if (cubeGone) {
+            restoreCube();
+            return;
+          }
+          const hit = intersectCube(event);
+          faceWhiteForward();
+          clearTimeout(extractHoldTimer);
+          active = {
+            id: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            lastX: event.clientX,
+            lastY: event.clientY,
+            hit,
+            mode: hit ? "cube" : "orbit",
+            dragging: false,
+            extracting: false,
+            extractArmed: false
+          };
+          if (hit) {
+            extractHoldTimer = window.setTimeout(() => {
+              if (active?.id === event.pointerId && !active.dragging && !isMoving && !sequenceBusy) {
+                active.extractArmed = true;
+                root.scale.setScalar(0.9);
+                setCubeOpacity(0.92);
+              }
+            }, clamp(Number(apiRef.current.extractHold ?? 0.8), 0.2, 3) * 1000);
+          }
+          renderer.domElement.setPointerCapture(event.pointerId);
+        }
+
+        function onPointerMove(event) {
+          if (!active || event.pointerId !== active.id) return;
+          const dx = event.clientX - active.lastX;
+          const dy = event.clientY - active.lastY;
+          const totalX = event.clientX - active.startX;
+          const totalY = event.clientY - active.startY;
+          active.dragging = Math.hypot(totalX, totalY) > 8;
+          if (active.dragging && !active.extractArmed) {
+            clearTimeout(extractHoldTimer);
+          }
+          const rect = renderer.domElement.getBoundingClientRect();
+          const edgeDistance = Math.min(
+            event.clientX - rect.left,
+            rect.right - event.clientX,
+            event.clientY - rect.top,
+            rect.bottom - event.clientY
+          );
+          if (active.mode === "cube" && active.extractArmed && !active.extracting && active.dragging) {
+            active.extracting = true;
+          }
+
+          if (active.mode === "cube" && active.extracting) {
+            updateExtraction(totalX, totalY, event);
+            if (!active) return;
+            active.lastX = event.clientX;
+            active.lastY = event.clientY;
+            return;
+          }
+
+          if (active.mode === "orbit") {
+            viewY += dx * 0.006;
+            viewX = clamp(viewX + dy * 0.006, -1.25, 1.25);
+          }
+
+          active.lastX = event.clientX;
+          active.lastY = event.clientY;
+        }
+
+        function onPointerUp(event) {
+          if (!active || event.pointerId !== active.id) return;
+          clearTimeout(extractHoldTimer);
+          const dx = event.clientX - active.startX;
+          const dy = event.clientY - active.startY;
+          const moved = Math.hypot(dx, dy);
+          if (active.extracting) {
+            if (!cubeGone) {
+              settleCubeBack();
+            }
+          } else if (active.extractArmed) {
+            settleCubeBack();
+          } else if (active.mode === "cube" && moved > 12 && active.hit && !isMoving && !sequenceBusy) {
+            const move = moveFromDrag(active.hit, dx, dy);
+            if (move) runMove(move, { duration: 210 });
+          } else if (moved < 8 && active.mode === "orbit") {
+            secretTap(event);
+          }
+          active = null;
+        }
+
+        let pinchStart = null;
+        function onTouchStart(event) {
+          if (event.touches.length === 2) {
+            const [a, b] = event.touches;
+            pinchStart = {
+              distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+              zoom
+            };
+          }
+        }
+
+        function onTouchMove(event) {
+          if (event.touches.length === 2 && pinchStart) {
+            const [a, b] = event.touches;
+            const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+            zoom = clamp(pinchStart.zoom * (pinchStart.distance / distance), 8.8, 24);
+          }
+        }
+
+        function onWheel(event) {
+          zoom = clamp(zoom + event.deltaY * 0.006, 8.8, 24);
+        }
+
+        apiRef.current.randomize = randomize;
+        apiRef.current.solve = solve;
+        apiRef.current.forceBackFace = forceBackFace;
+        apiRef.current.forceColor = forceColor;
+        apiRef.current.patternForce = patternForce;
+        apiRef.current.forceDelay = forceDelay;
+        apiRef.current.solveSpeed = solveSpeed;
+        apiRef.current.shakeForce = shakeForce;
+        apiRef.current.shakeDelay = shakeDelay;
+        apiRef.current.extractHold = extractHold;
+        apiRef.current.borderMode = borderMode;
+        apiRef.current.forcePatternStickers = forcePatternStickers;
+        apiRef.current.refreshDesign = rebuildCube;
+
+        rebuildCube();
+        resize();
+        animate();
+        window.addEventListener("resize", resize);
+        renderer.domElement.addEventListener("pointerdown", onPointerDown);
+        renderer.domElement.addEventListener("pointermove", onPointerMove);
+        renderer.domElement.addEventListener("pointerup", onPointerUp);
+        renderer.domElement.addEventListener("pointercancel", onPointerUp);
+        renderer.domElement.addEventListener("touchstart", onTouchStart, { passive: true });
+        renderer.domElement.addEventListener("touchmove", onTouchMove, { passive: true });
+        renderer.domElement.addEventListener("wheel", onWheel, { passive: true });
+        window.addEventListener("devicemotion", onDeviceMotion);
+
+        window.magicCube = {
+          random: () => apiRef.current.randomize?.(),
+          solve: () => apiRef.current.solve?.(),
+          restore: () => restoreCube(),
+          force: () => apiRef.current.patternForce?.enabled
+            ? apiRef.current.forcePatternStickers?.(apiRef.current.patternForce)
+            : apiRef.current.forceBackFace?.(apiRef.current.forceColor),
+          shakeAll: () => forceAllFaces(apiRef.current.forceColor)
+        };
+
+        return () => {
+          cancelAnimationFrame(raf);
+          clearTimeout(doubleTapArmTimer);
+          clearTimeout(delayedForceTimer);
+          clearTimeout(delayedShakeForceTimer);
+          clearTimeout(extractHoldTimer);
+          window.removeEventListener("resize", resize);
+          renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+          renderer.domElement.removeEventListener("pointermove", onPointerMove);
+          renderer.domElement.removeEventListener("pointerup", onPointerUp);
+          renderer.domElement.removeEventListener("pointercancel", onPointerUp);
+          renderer.domElement.removeEventListener("touchstart", onTouchStart);
+          renderer.domElement.removeEventListener("touchmove", onTouchMove);
+          renderer.domElement.removeEventListener("wheel", onWheel);
+          window.removeEventListener("devicemotion", onDeviceMotion);
+          renderer.dispose();
+          host.removeChild(renderer.domElement);
+        };
+      }, []);
+
+      useEffect(() => {
+        apiRef.current.forceColor = forceColor;
+        apiRef.current.patternForce = patternForce;
+        apiRef.current.forceDelay = forceDelay;
+        apiRef.current.solveSpeed = solveSpeed;
+        apiRef.current.shakeForce = shakeForce;
+        apiRef.current.shakeDelay = shakeDelay;
+        apiRef.current.extractHold = extractHold;
+        if (apiRef.current.borderMode !== borderMode) {
+          apiRef.current.borderMode = borderMode;
+          apiRef.current.refreshDesign?.();
+        }
+      }, [forceColor, patternForce, forceDelay, solveSpeed, shakeForce, shakeDelay, extractHold, borderMode]);
+
+      return (
+        React.createElement("div", { className: "stage", ref: hostRef })
+      );
+    }
+
+    function App() {
+      const [settingsOpen, setSettingsOpen] = useState(false);
+      const [forceColor, setForceColor] = useState(() => readForceColor());
+      const [patternForce, setPatternForce] = useState(() => readPatternForce());
+      const [forceDelay, setForceDelay] = useState(() => readForceDelay());
+      const [solveSpeed, setSolveSpeed] = useState(() => readSolveSpeed());
+      const [shakeForce, setShakeForce] = useState(() => readShakeForce());
+      const [shakeDelay, setShakeDelay] = useState(() => readShakeDelay());
+      const [extractHold, setExtractHold] = useState(() => readExtractHold());
+      const [borderMode, setBorderMode] = useState(() => readBorderMode());
+      const [predictionRevealMode, setPredictionRevealMode] = useState(() => readPredictionRevealMode());
+      const [predictionRevealDelay, setPredictionRevealDelay] = useState(() => readPredictionRevealDelay());
+      const [predictionRevealSpeed, setPredictionRevealSpeed] = useState(() => readPredictionRevealSpeed());
+      const [predictionCubes, setPredictionCubes] = useState(() => readPredictionCubes());
+      const [patternPresets, setPatternPresets] = useState(() => readPatternPresets());
+      const [predictionPresets, setPredictionPresets] = useState(() => readPredictionPresets());
+      const [activePatternPreset, setActivePatternPreset] = useState(() => readPresetIndex(ACTIVE_PATTERN_PRESET_KEY));
+      const [activePredictionPreset, setActivePredictionPreset] = useState(() => readPresetIndex(ACTIVE_PREDICTION_PRESET_KEY));
+      const [language, setLanguage] = useState(() => readLanguage());
+      const [menuOpen, setMenuOpen] = useState(false);
+      const [draftColor, setDraftColor] = useState(forceColor);
+      const [draftPattern, setDraftPattern] = useState(patternForce);
+      const [draftDelay, setDraftDelay] = useState(forceDelay);
+      const [draftSolveSpeed, setDraftSolveSpeed] = useState(solveSpeed);
+      const [draftShakeForce, setDraftShakeForce] = useState(shakeForce);
+      const [draftShakeDelay, setDraftShakeDelay] = useState(shakeDelay);
+      const [draftExtractHold, setDraftExtractHold] = useState(extractHold);
+      const [draftBorderMode, setDraftBorderMode] = useState(borderMode);
+      const [draftPredictionRevealMode, setDraftPredictionRevealMode] = useState(predictionRevealMode);
+      const [draftPredictionRevealDelay, setDraftPredictionRevealDelay] = useState(predictionRevealDelay);
+      const [draftPredictionRevealSpeed, setDraftPredictionRevealSpeed] = useState(predictionRevealSpeed);
+      const [draftPredictions, setDraftPredictions] = useState(predictionCubes);
+      const [displayPredictions, setDisplayPredictions] = useState(() => randomPredictionCubes());
+      const [predictionRevealing, setPredictionRevealing] = useState(false);
+      const [activePrediction, setActivePrediction] = useState(0);
+      const [paintColor, setPaintColor] = useState("White");
+      const [activeCell, setActiveCell] = useState(null);
+      const [editorRotation, setEditorRotation] = useState({ x: -24, y: 34 });
+      const editorDragRef = useRef(null);
+      const menuTapRef = useRef({ last: 0 });
+      const predictionRevealTimersRef = useRef([]);
+      const colorLabel = (name) => t.colors?.[name] || name;
+      const borderLabel = (name) => t.borders?.[name] || name;
+      const t = TEXT[language] || TEXT.ko;
+
+      function changeLanguage(nextLanguage) {
+        setLanguage(nextLanguage);
+        localStorage.setItem(LANGUAGE_KEY, nextLanguage);
+      }
+
+      function saveForce() {
+        localStorage.setItem(FORCE_KEY, draftColor);
+        localStorage.setItem(DELAY_KEY, String(clamp(Number(draftDelay) || 0, 0, 30)));
+        localStorage.setItem(SOLVE_SPEED_KEY, String(Number(draftSolveSpeed)));
+        localStorage.setItem(SHAKE_FORCE_KEY, String(Boolean(draftShakeForce)));
+        localStorage.setItem(SHAKE_DELAY_KEY, String(clamp(Number(draftShakeDelay) || 0, 0, 30)));
+        localStorage.setItem(EXTRACT_HOLD_KEY, String(clamp(Number(draftExtractHold) || 0.8, 0.2, 3)));
+        localStorage.setItem(BORDER_MODE_KEY, draftBorderMode);
+        localStorage.setItem(PREDICTION_REVEAL_MODE_KEY, draftPredictionRevealMode);
+        localStorage.setItem(PREDICTION_REVEAL_DELAY_KEY, String(clamp(Number(draftPredictionRevealDelay) || 0, 0, 30)));
+        localStorage.setItem(PREDICTION_REVEAL_SPEED_KEY, String(Number(draftPredictionRevealSpeed)));
+        savePatternForce(draftPattern);
+        savePredictionCubes(draftPredictions);
+        const nextPatternPresets = patternPresets.map((preset, index) => index === activePatternPreset ? cloneData(draftPattern) : preset);
+        const nextPredictionPresets = predictionPresets.map((preset, index) => index === activePredictionPreset ? cloneData(draftPredictions) : preset);
+        localStorage.setItem(PATTERN_PRESETS_KEY, JSON.stringify(nextPatternPresets));
+        localStorage.setItem(PREDICTION_PRESETS_KEY, JSON.stringify(nextPredictionPresets));
+        localStorage.setItem(ACTIVE_PATTERN_PRESET_KEY, String(activePatternPreset));
+        localStorage.setItem(ACTIVE_PREDICTION_PRESET_KEY, String(activePredictionPreset));
+        setPatternPresets(nextPatternPresets);
+        setPredictionPresets(nextPredictionPresets);
+        setForceColor(draftColor);
+        setPatternForce(draftPattern);
+        setForceDelay(clamp(Number(draftDelay) || 0, 0, 30));
+        setSolveSpeed(Number(draftSolveSpeed));
+        setShakeForce(Boolean(draftShakeForce));
+        setShakeDelay(clamp(Number(draftShakeDelay) || 0, 0, 30));
+        setExtractHold(clamp(Number(draftExtractHold) || 0.8, 0.2, 3));
+        setBorderMode(draftBorderMode);
+        setPredictionRevealMode(draftPredictionRevealMode);
+        setPredictionRevealDelay(clamp(Number(draftPredictionRevealDelay) || 0, 0, 30));
+        setPredictionRevealSpeed(Number(draftPredictionRevealSpeed));
+        setPredictionCubes(draftPredictions);
+        setSettingsOpen(false);
+      }
+
+      function paintSticker(normal, index) {
+        setActiveCell(`${normal}:${index}`);
+        setDraftPattern((pattern) => {
+          const stickers = Object.fromEntries(
+            FACE_SLOTS.map((face) => [face.normal, [...(pattern.stickers?.[face.normal] || DEFAULT_PATTERN[face.normal])]])
+          );
+          stickers[normal][index] = paintColor;
+          return { ...pattern, stickers };
+        });
+      }
+
+      function beginEditorDrag(event) {
+        editorDragRef.current = {
+          x: event.clientX,
+          y: event.clientY,
+          rotation: editorRotation
+        };
+      }
+
+      function moveEditorDrag(event) {
+        const drag = editorDragRef.current;
+        if (!drag) return;
+        setEditorRotation({
+          x: clamp(drag.rotation.x - (event.clientY - drag.y) * 0.35, -78, 78),
+          y: drag.rotation.y + (event.clientX - drag.x) * 0.42
+        });
+      }
+
+      function endEditorDrag() {
+        editorDragRef.current = null;
+      }
+
+      function handleSecret(type) {
+        if (type === "settings") {
+          setDraftColor(readForceColor());
+          setDraftPattern(readPatternForce());
+          setDraftDelay(readForceDelay());
+          setDraftSolveSpeed(readSolveSpeed());
+          setDraftShakeForce(readShakeForce());
+          setDraftShakeDelay(readShakeDelay());
+          setDraftExtractHold(readExtractHold());
+          setDraftBorderMode(readBorderMode());
+          setDraftPredictionRevealMode(readPredictionRevealMode());
+          setDraftPredictionRevealDelay(readPredictionRevealDelay());
+          setDraftPredictionRevealSpeed(readPredictionRevealSpeed());
+          setDraftPredictions(readPredictionCubes());
+          setPatternPresets(readPatternPresets());
+          setPredictionPresets(readPredictionPresets());
+          setActivePatternPreset(readPresetIndex(ACTIVE_PATTERN_PRESET_KEY));
+          setActivePredictionPreset(readPresetIndex(ACTIVE_PREDICTION_PRESET_KEY));
+          setSettingsOpen(true);
+        }
+      }
+
+      function selectPatternPreset(index) {
+        const nextPresets = patternPresets.map((preset, presetIndex) =>
+          presetIndex === activePatternPreset ? cloneData(draftPattern) : preset
+        );
+        localStorage.setItem(PATTERN_PRESETS_KEY, JSON.stringify(nextPresets));
+        localStorage.setItem(ACTIVE_PATTERN_PRESET_KEY, String(index));
+        setPatternPresets(nextPresets);
+        setActivePatternPreset(index);
+        setDraftPattern(cloneData(nextPresets[index] || { enabled: false, stickers: DEFAULT_PATTERN }));
+      }
+
+      function selectPredictionPreset(index) {
+        const nextPresets = predictionPresets.map((preset, presetIndex) =>
+          presetIndex === activePredictionPreset ? cloneData(draftPredictions) : preset
+        );
+        localStorage.setItem(PREDICTION_PRESETS_KEY, JSON.stringify(nextPresets));
+        localStorage.setItem(ACTIVE_PREDICTION_PRESET_KEY, String(index));
+        setPredictionPresets(nextPresets);
+        setActivePredictionPreset(index);
+        setDraftPredictions(cloneData(nextPresets[index] || DEFAULT_PREDICTIONS));
+        setActivePrediction(0);
+      }
+
+      async function toggleShakeForce() {
+        const next = !draftShakeForce;
+        if (next && typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+          try {
+            const permission = await DeviceMotionEvent.requestPermission();
+            if (permission !== "granted") return;
+          } catch {
+            return;
+          }
+        }
+        setDraftShakeForce(next);
+      }
+
+      function paintPredictionSticker(normal, index) {
+        const cellKey = `prediction:${activePrediction}:${normal}:${index}`;
+        setActiveCell(cellKey);
+        setDraftPredictions((cubes) => cubes.map((cube, cubeIndex) => {
+          if (cubeIndex !== activePrediction) return cube;
+          return {
+            ...cube,
+            [normal]: cube[normal].map((color, stickerIndex) => stickerIndex === index ? paintColor : color)
+          };
+        }));
+      }
+
+      function clearPredictionRevealTimers() {
+        predictionRevealTimersRef.current.forEach((timer) => clearTimeout(timer));
+        predictionRevealTimersRef.current = [];
+      }
+
+      function blendPredictionCubes(fromCubes, toCubes, progress) {
+        const solveOrder = [4, 1, 7, 3, 5, 0, 2, 6, 8];
+        return toCubes.map((targetCube, cubeIndex) => {
+          const sourceCube = fromCubes[cubeIndex] || targetCube;
+          const cubeDelay = cubeIndex * 0.055;
+          const cubeProgress = clamp((progress - cubeDelay) / 0.82, 0, 1);
+          return Object.fromEntries(PREDICTION_FACES.map((face) => {
+            const source = sourceCube?.[face.normal] || Array(9).fill("White");
+            const target = targetCube?.[face.normal] || source;
+            const faceOffset = face.key === "front" ? 0 : face.key === "top" ? 0.14 : 0.28;
+            return [
+              face.normal,
+              target.map((color, stickerIndex) => {
+                const orderedIndex = solveOrder.indexOf(stickerIndex);
+                const stickerDelay = faceOffset + orderedIndex * 0.065;
+                return cubeProgress >= stickerDelay ? color : source[stickerIndex];
+              })
+            ];
+          }));
+        });
+      }
+
+      function triggerPredictionReveal() {
+        clearPredictionRevealTimers();
+        const startDelay = clamp(Number(predictionRevealDelay) || 0, 0, 30) * 1000;
+        const begin = setTimeout(() => {
+          const startCubes = cloneData(displayPredictions);
+          const targetCubes = cloneData(predictionCubes);
+          if (predictionRevealMode === "instant") {
+            setPredictionRevealing(false);
+            setDisplayPredictions(targetCubes);
+            return;
+          }
+          setPredictionRevealing(true);
+          const speed = Math.max(0.5, Number(predictionRevealSpeed) || 1);
+          const totalDuration = 4200 / speed;
+          const steps = 13;
+          Array.from({ length: steps }, (_, step) => {
+            const timer = setTimeout(() => {
+              setDisplayPredictions(blendPredictionCubes(startCubes, targetCubes, step / (steps - 1)));
+            }, step * (totalDuration / (steps - 1)));
+            predictionRevealTimersRef.current.push(timer);
+          });
+          const finish = setTimeout(() => {
+            setDisplayPredictions(targetCubes);
+            setPredictionRevealing(false);
+          }, totalDuration + 220);
+          predictionRevealTimersRef.current.push(finish);
+        }, startDelay);
+        predictionRevealTimersRef.current.push(begin);
+      }
+
+      function handleMenuPointerUp(event) {
+        if (event.target.closest("button, select, input, a")) return;
+        const now = performance.now();
+        if (now - menuTapRef.current.last < 340) {
+          menuTapRef.current.last = 0;
+          triggerPredictionReveal();
+          return;
+        }
+        menuTapRef.current.last = now;
+      }
+
+      useEffect(() => {
+        if (!menuOpen) {
+          clearPredictionRevealTimers();
+          setPredictionRevealing(false);
+          return;
+        }
+        setDisplayPredictions(randomPredictionCubes());
+        setPredictionRevealing(false);
+        menuTapRef.current.last = 0;
+        return clearPredictionRevealTimers;
+      }, [menuOpen]);
+
+      function PredictionCube({ cube, large = false, editable = false, spinning = false, spinDelay = 0, revealSpeed = 1 }) {
+        const duration = `${4.2 / Math.max(0.5, Number(revealSpeed) || 1)}s`;
+        return React.createElement(
+          "div",
+          {
+            className: `prediction-cube ${large ? "large" : ""} ${spinning ? "reveal-spin" : ""}`,
+            style: spinning ? { animationDelay: `${spinDelay}ms`, "--reveal-duration": duration } : undefined
+          },
+          PREDICTION_FACES.map((face) => React.createElement(
+            "div",
+            { key: face.normal, className: "prediction-face", "data-face": face.key },
+            Array.from({ length: 9 }, (_, index) => {
+              const color = cube?.[face.normal]?.[index] || "White";
+              const cellKey = `prediction:${activePrediction}:${face.normal}:${index}`;
+              return React.createElement(editable ? "button" : "span", {
+                key: index,
+                className: `prediction-sticker ${editable && activeCell === cellKey ? "active" : ""}`,
+                style: { backgroundColor: COLORS[color] },
+                onClick: editable ? () => paintPredictionSticker(face.normal, index) : undefined,
+                "aria-label": editable ? `${face.label} ${index + 1}` : undefined
+              });
+            })
+          ))
+        );
+      }
+
+      function FormulaCard({ formula }) {
+        const translated = t.formulas[formula.id] || [formula.name, ""];
+        return React.createElement(
+          "article",
+          { className: "formula-card" },
+          React.createElement(
+            "div",
+            { className: "formula-art", "aria-hidden": "true" },
+            formula.colors.map((color, index) => React.createElement("span", {
+              key: index,
+              className: "mini-sticker",
+              style: { backgroundColor: color }
+            })),
+            React.createElement("span", { className: "arrow-mark" })
+          ),
+          React.createElement(
+            "div",
+            { className: "formula-copy" },
+            React.createElement("h2", null, translated[0]),
+            React.createElement("span", { className: "notation" }, formula.notation),
+            React.createElement("p", null, translated[1])
+          )
+        );
+      }
+
+      return React.createElement(
+        "main",
+        { className: "app" },
+        React.createElement(MagicCube, { forceColor, patternForce, forceDelay, solveSpeed, shakeForce, shakeDelay, extractHold, borderMode, onBackgroundTap: handleSecret }),
+        React.createElement(
+          "select",
+          {
+            className: "language-select",
+            value: language,
+            "aria-label": "Language",
+            onChange: (event) => changeLanguage(event.target.value)
+          },
+          LANGUAGES.map((item) => React.createElement("option", { key: item.code, value: item.code }, item.label))
+        ),
+        React.createElement("button", {
+          className: "menu-button",
+          "aria-label": "Open cube formulas",
+          onClick: () => setMenuOpen(true)
+        }, "..."),
+        React.createElement(
+          "div",
+          { className: "controls", "aria-label": "Cube controls" },
+          React.createElement("button", { className: "action", onClick: () => window.magicCube?.random?.() }, t.random),
+          React.createElement("button", { className: "action", onClick: () => window.magicCube?.solve?.() }, t.solve)
+        ),
+        settingsOpen && React.createElement(
+          "section",
+          { className: "settings", role: "dialog", "aria-modal": "true", "aria-labelledby": "force-title" },
+          React.createElement(
+            "div",
+            { className: "settings-panel" },
+            React.createElement("h1", { id: "force-title" }, t.force),
+            React.createElement("div", { className: "hint" }, t.colorForce),
+            React.createElement(
+              "div",
+              { className: "colors" },
+              FORCE_OPTIONS.map((name) => React.createElement(
+                "button",
+                {
+                  key: name,
+                  className: `color-choice ${draftColor === name ? "selected" : ""}`,
+                  onClick: () => setDraftColor(name)
+                },
+                React.createElement("span", {
+                  className: "swatch",
+                  style: {
+                    backgroundColor: name === "None" ? "transparent" : COLORS[name],
+                    backgroundImage: name === "None"
+                      ? "linear-gradient(135deg, transparent 43%, rgba(255,255,255,.72) 44%, rgba(255,255,255,.72) 56%, transparent 57%)"
+                      : "none"
+                  }
+                }),
+                React.createElement("span", null, colorLabel(name))
+              ))
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.shakeForce),
+              React.createElement("button", {
+                className: `toggle ${draftShakeForce ? "on" : ""}`,
+                "aria-label": "Shake force on off",
+                onClick: toggleShakeForce
+              })
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.shakeDelay),
+              React.createElement("input", {
+                className: "delay-input",
+                type: "number",
+                min: "0",
+                max: "30",
+                step: "0.5",
+                value: draftShakeDelay,
+                onChange: (event) => setDraftShakeDelay(event.target.value)
+              })
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.extractHold),
+              React.createElement("input", {
+                className: "delay-input",
+                type: "number",
+                min: "0.2",
+                max: "3",
+                step: "0.1",
+                value: draftExtractHold,
+                onChange: (event) => setDraftExtractHold(event.target.value)
+              })
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.cubeBorder),
+              React.createElement(
+                "select",
+                {
+                  className: "delay-input",
+                  value: draftBorderMode,
+                  onChange: (event) => setDraftBorderMode(event.target.value)
+                },
+                React.createElement("option", { value: "none" }, borderLabel("none")),
+                React.createElement("option", { value: "classic" }, borderLabel("classic")),
+                React.createElement("option", { value: "black" }, borderLabel("black")),
+                React.createElement("option", { value: "white" }, borderLabel("white"))
+              )
+            ),
+            React.createElement("div", { className: "hint" }, t.predictionReveal),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.revealMode),
+              React.createElement(
+                "select",
+                {
+                  className: "delay-input",
+                  value: draftPredictionRevealMode,
+                  onChange: (event) => setDraftPredictionRevealMode(event.target.value)
+                },
+                React.createElement("option", { value: "instant" }, t.revealInstant),
+                React.createElement("option", { value: "spin" }, t.revealSpin)
+              )
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.revealDelay),
+              React.createElement("input", {
+                className: "delay-input",
+                type: "number",
+                min: "0",
+                max: "30",
+                step: "0.5",
+                value: draftPredictionRevealDelay,
+                onChange: (event) => setDraftPredictionRevealDelay(event.target.value)
+              })
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.revealSpeed),
+              React.createElement("span", { className: "speed-value" }, `${draftPredictionRevealSpeed}x`)
+            ),
+            React.createElement(
+              "div",
+              { className: "speed-control" },
+              React.createElement("span", null, t.slow),
+              React.createElement("input", {
+                type: "range",
+                min: "0",
+                max: "4",
+                step: "1",
+                value: [0.5, 0.75, 1, 1.5, 2].indexOf(Number(draftPredictionRevealSpeed)),
+                onChange: (event) => setDraftPredictionRevealSpeed([0.5, 0.75, 1, 1.5, 2][Number(event.target.value)])
+              }),
+              React.createElement("span", { className: "speed-value" }, t.fast)
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.patternForce),
+              React.createElement("button", {
+                className: `toggle ${draftPattern.enabled ? "on" : ""}`,
+                "aria-label": "Pattern force on off",
+                onClick: () => setDraftPattern((pattern) => ({ ...pattern, enabled: !pattern.enabled }))
+              })
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.doubleTapDelay),
+              React.createElement("input", {
+                className: "delay-input",
+                type: "number",
+                min: "0",
+                max: "30",
+                step: "0.5",
+                value: draftDelay,
+                onChange: (event) => setDraftDelay(event.target.value)
+              })
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-row" },
+              React.createElement("span", null, t.solveSpeed),
+              React.createElement("span", { className: "speed-value" }, `${draftSolveSpeed}x`)
+            ),
+            React.createElement(
+              "div",
+              { className: "speed-control" },
+              React.createElement("span", null, t.slow),
+              React.createElement("input", {
+                type: "range",
+                min: "0",
+                max: "4",
+                step: "1",
+                value: [0.5, 1, 2, 3, 5].indexOf(Number(draftSolveSpeed)),
+                onChange: (event) => setDraftSolveSpeed([0.5, 1, 2, 3, 5][Number(event.target.value)])
+              }),
+              React.createElement("span", { className: "speed-value" }, t.fast)
+            ),
+            React.createElement(
+              "div",
+              { className: "colors" },
+              Object.keys(COLORS).map((name) => React.createElement(
+                "button",
+                {
+                  key: name,
+                  className: `color-choice palette ${paintColor === name ? "selected" : ""}`,
+                  onClick: () => setPaintColor(name)
+                },
+                React.createElement("span", { className: "swatch", style: { backgroundColor: COLORS[name] } })
+              ))
+            ),
+            React.createElement("div", { className: "hint" }, t.predictionPreset),
+            React.createElement(
+              "div",
+              { className: "prediction-selector" },
+              Array.from({ length: 5 }, (_, index) => React.createElement(
+                "button",
+                {
+                  key: index,
+                  className: `prediction-tab ${activePredictionPreset === index ? "active" : ""}`,
+                  onClick: () => selectPredictionPreset(index)
+                },
+                `${index + 1}`
+              ))
+            ),
+            React.createElement("div", { className: "hint" }, t.predictionCubes),
+            React.createElement(
+              "div",
+              { className: "prediction-tools" },
+              React.createElement(
+                "div",
+                { className: "prediction-selector" },
+                Array.from({ length: 5 }, (_, index) => React.createElement(
+                  "button",
+                  {
+                    key: index,
+                    className: `prediction-tab ${activePrediction === index ? "active" : ""}`,
+                    onClick: () => setActivePrediction(index)
+                  },
+                  `${t.cube} ${index + 1}`
+                ))
+              ),
+              React.createElement(
+                "div",
+                { className: "prediction-cube-wrap editor" },
+                React.createElement(PredictionCube, {
+                  cube: draftPredictions[activePrediction],
+                  large: true,
+                  editable: true
+                })
+              )
+            ),
+            React.createElement("div", { className: "hint" }, t.patternPreset),
+            React.createElement(
+              "div",
+              { className: "prediction-selector" },
+              Array.from({ length: 5 }, (_, index) => React.createElement(
+                "button",
+                {
+                  key: index,
+                  className: `prediction-tab ${activePatternPreset === index ? "active" : ""}`,
+                  onClick: () => selectPatternPreset(index)
+                },
+                `${index + 1}`
+              ))
+            ),
+            React.createElement("div", { className: "hint" }, t.patternForceCube),
+            React.createElement(
+              "div",
+              {
+                className: "pattern-board",
+                "aria-label": "Pattern force stickers",
+                onPointerDown: beginEditorDrag,
+                onPointerMove: moveEditorDrag,
+                onPointerUp: endEditorDrag,
+                onPointerCancel: endEditorDrag
+              },
+              React.createElement(
+                "div",
+                {
+                  className: "pattern-cube",
+                  style: { transform: `rotateX(${editorRotation.x}deg) rotateY(${editorRotation.y}deg)` }
+                },
+                FACE_SLOTS.map((face) => React.createElement(
+                  "div",
+                  { className: "paint-face", "data-face": face.key, key: face.normal },
+                  Array.from({ length: 9 }, (_, index) => {
+                    const cellKey = `${face.normal}:${index}`;
+                    const color = draftPattern.stickers?.[face.normal]?.[index] || "White";
+                    return React.createElement("button", {
+                      key: index,
+                      className: `sticker-cell ${activeCell === cellKey ? "active" : ""}`,
+                      onPointerDown: (event) => event.stopPropagation(),
+                      onClick: (event) => {
+                        event.stopPropagation();
+                        paintSticker(face.normal, index);
+                      },
+                      style: { backgroundColor: COLORS[color] },
+                      "aria-label": `${face.label} ${index + 1}`
+                    });
+                  })
+                ))
+              )
+            ),
+            React.createElement(
+              "div",
+              { className: "settings-actions" },
+              React.createElement("button", { className: "action", onClick: saveForce }, t.save),
+              React.createElement("button", { className: "action", onClick: () => setSettingsOpen(false) }, t.back)
+            )
+          )
+        ),
+        menuOpen && React.createElement(
+          "section",
+          {
+            className: "formula-screen",
+            role: "dialog",
+            "aria-modal": "true",
+            "aria-label": "Cube formulas",
+            onPointerUp: handleMenuPointerUp
+          },
+          React.createElement(
+            "div",
+            { className: "formula-header" },
+            React.createElement("h1", null, t.cubeFormulas),
+            React.createElement("button", { className: "action", onClick: () => setMenuOpen(false) }, t.close)
+          ),
+          React.createElement(
+            "section",
+            { className: "prediction-section", "aria-label": "Prediction cubes" },
+            React.createElement("h2", null, t.practiceCubes),
+            React.createElement(
+              "div",
+              { className: "prediction-row" },
+              displayPredictions.map((cube, index) => React.createElement(
+                "div",
+                { className: "prediction-item", key: index },
+                React.createElement(
+                  "div",
+                  { className: "prediction-cube-wrap" },
+                  React.createElement(PredictionCube, {
+                    cube,
+                    spinning: predictionRevealing,
+                    spinDelay: index * 130,
+                    revealSpeed: predictionRevealSpeed
+                  })
+                ),
+                React.createElement("span", null, `${t.cube} ${index + 1}`)
+              ))
+            )
+          ),
+          React.createElement(
+            "div",
+            { className: "formula-list" },
+            FORMULAS.map((formula) => React.createElement(FormulaCard, { key: formula.name, formula }))
+          )
+        )
+      );
+    }
+
+    createRoot(document.getElementById("root")).render(React.createElement(App));
+  </script>
+</body>
+</html>
